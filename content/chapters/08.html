@@ -60,7 +60,7 @@
 <text class="f-muted" fill="#5c6d66" x="10" y="242" font-size="12">值：小猫 [3, 0]，毛线球 [1, 3]，其余两个几乎不参与</text>
 <text class="f-text" fill="#182f2b" x="10" y="266" font-size="12">输出 ≈ 0.50×[3, 0] + 0.47×[1, 3] + … ≈ [1.98, 1.46]</text>
 </svg><figcaption>图 8-2　查询夹在两个键之间时，注意力把两份值按比例混合。查询转向哪边，混合的比例就偏向哪边。</figcaption></figure></div>
-<p>QSA 层里的 q、k、v 来自三个投影矩阵 <code>attn_q</code>、<code>attn_k</code>、<code>attn_v</code>。<span class="ev ev-code">代码事实</span>[S18] 键在存进缓存之前，会按它的位置做一次“旋转”，这叫<dfn>旋转位置编码</dfn>（RoPE）：同样的词出现在不同位置，键就略有不同，模型由此知道先后顺序；值从不旋转（<code>qsa.hpp</code> 第 180 行）。注意力算完后，结果还要乘一个 sigmoid 输出门，再交给后面的投影。[S18]</p>
+<p>QSA 层里的 q、k、v 来自三个投影矩阵 <code>attn_q</code>、<code>attn_k</code>、<code>attn_v</code>。<span class="ev ev-code">代码事实</span>[S18] 键在存进缓存之前，会按它的位置做一次“旋转”，这叫<dfn>旋转位置编码</dfn>（RoPE）：同样的词出现在不同位置，键就略有不同，模型由此知道先后顺序；值从不旋转（<code>qsa.hpp</code> 第 184 行）。注意力算完后，结果还要乘一个 sigmoid 输出门，再交给后面的投影。[S18]</p>
 
 <h2 id="sec-2">8.2 每多一个字，要多看一眼：O(n²)</h2>
 <p>注意力有一条铁律：生成第 t 个词时，只能看第 1 到第 t 个位置，不能偷看后面。这叫<dfn>因果掩码</dfn>：把“未来”的位置遮住，见图 8-3。生成回答时，后面的词本来就还没有，遮不遮无所谓。可读题时（prefill，第 1 章），整段提问一起算，后面的词其实已经在内存里了，每一行都必须明确遮住自己右边的位置，否则模型就“剧透”了自己。</p>
@@ -86,7 +86,7 @@
 <h3>计算复杂度与 O(n²)</h3>
 <p>估算一个算法“有多慢”，我们不数秒，而是问：输入变大时，工作量怎样增长？这叫<dfn>时间复杂度</dfn>，用<dfn>大 O 记号</dfn>写。O(n) 表示工作量和 n 成正比：输入翻倍，工作量翻倍。O(n²) 表示和 n 的平方成正比：输入翻倍，工作量翻 4 倍；输入变 10 倍，工作量变 100 倍。</p>
 <p>大 O 只看增长的“形状”，忽略常数和低次项。n(n+1)/2 = n²/2 + n/2，n 很大时 n/2 可以忽略，常数 ½ 也不影响形状，所以它是 O(n²)。</p>
-<p>算一下注意力：读一段 n 个词的提问，因果掩码下要算 n(n+1)/2 个“查询-位置”配对。n = 1,000 时约 50 万对；n = 262,144（Strata 支持的最长上下文）时约 344 亿对，每层、每个头都要算一遍。O(n²) 在短文本上不显眼，在长文本上会压倒一切。</p>
+<p>算一下注意力：读一段 n 个词的提问，因果掩码下要算 n(n+1)/2 个“查询-位置”配对。n = 1,000 时约 50 万对；n = 262,144（模型训练时的最长上下文）时约 344 亿对，每层、每个头都要算一遍。O(n²) 在短文本上不显眼，在长文本上会压倒一切。</p>
 <p>和本章的关系：降低复杂度的办法只有两类：减少每一对的成本（常数变小，形状不变），或者减少要算的对数（形状变了）。8.4 节的选择属于后者，第 9 章的 GDN 走得更远，把“回看历史”变成 O(1) 的状态更新。</p>
 <p class="further">延伸阅读：<a href="https://zh.wikipedia.org/zh-cn/时间复杂度" target="_blank" rel="noopener noreferrer">维基百科：时间复杂度</a> · <a href="https://zh.wikipedia.org/zh-cn/大O符号" target="_blank" rel="noopener noreferrer">维基百科：大 O 符号</a> · <a href="https://oi-wiki.org/basic/complexity/" target="_blank" rel="noopener noreferrer">OI Wiki：复杂度简介</a></p>
 </aside>
@@ -133,7 +133,7 @@
 </svg><figcaption>图 8-5　24 个查询头只配 2 个 KV 头：问题可以各问各的，笔记两组人共用。KV 缓存因此小了 12 倍。</figcaption></figure>
 <p>算一笔账。每个 token、每个 QSA 层要存：2 个 KV 头 × 256 维 × 2（K 和 V 各一份）× 2 字节（FP16）= 2,048 字节。12 个 QSA 层合计 24,576 字节。32K（32,768 个 token）的上下文就是 805,306,368 字节，正好 768 MiB。<span class="ev ev-est">教学推演</span></p>
 <p>有意思的是，<code>qsa.hpp</code> 的注释把这个量写成了“805 MiB”。[S18] 805,306,368 ÷ 2<sup>20</sup> = 768，805 是把字节数除以 10<sup>6</sup> 得到的十进制 MB。MB 和 MiB 差 4.9%，小数目上无所谓，几十 GB 的预算上就是好几 GB 的出入。本书用逐项计算的 768 MiB。</p>
-<p>如果 48 层都做注意力、24 个头各存一份 K/V，每个 token 要存 48 倍的字节。262K 上下文时，这是约 288 GiB 和约 6 GiB 的差别。<span class="ev ev-est">教学推演</span> 实际运行时，引擎自己默认存 FP16（<a href="https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/engine/src/program/generate.cpp#L838" target="_blank" rel="noopener noreferrer">generate.cpp 第 604 行</a>）。setup 在上下文超过 8K 时默认加上 <code>--kv int8</code>（<a href="https://github.com/Niko1221/Strata/blob/c62d5e3a15b40ea51c96aae9e8d36928965f53ab/setup.py#L10105-L10106" target="_blank" rel="noopener noreferrer">setup.py 第 10105–10106 行</a>）：K 和 V 存成 8 位整数，每 64 个值配一个 FP16 缩放（<a href="https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/engine/include/strata/kernels/kv_q8.hpp#L7-L8" target="_blank" rel="noopener noreferrer">kv_q8.hpp 第 7–8 行</a>）。<span class="ev ev-code">代码事实</span> 照这个布局算：每层每 token 2 × 256 = 512 个值，K 和 V 共 1,024 个值，配 1,024 字节整数和 32 字节缩放，共 1,056 字节；12 个 QSA 层合计 12,672 字节，是 FP16 的 24,576 字节的 51.6%，比一半略多。<span class="ev ev-est">教学推演</span> 从 64K 起，内存装得下时，setup 还会开 KV 流式：整段 KV 放内存，显存只留注意力常读的那部分（<a href="https://github.com/Niko1221/Strata/blob/c62d5e3a15b40ea51c96aae9e8d36928965f53ab/setup.py#L10173-L10176" target="_blank" rel="noopener noreferrer">setup.py 第 10173–10176 行</a>）。上游说明这不改变注意力读到的数值，只改变 KV 放在哪。<span class="ev ev-report">上游报告</span>[S03]</p>
+<p>如果 48 层都做注意力、24 个头各存一份 K/V，每个 token 要存 48 倍的字节。262K 上下文时，这是约 288 GiB 和约 6 GiB 的差别。<span class="ev ev-est">教学推演</span> 实际运行时，引擎自己默认存 FP16（<a href="https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/engine/src/program/generate.cpp#L838" target="_blank" rel="noopener noreferrer">generate.cpp 第 838 行</a>）。setup 在上下文超过 8K 时默认加上 <code>--kv int8</code>（<a href="https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/terminal/setup.py#L15009" target="_blank" rel="noopener noreferrer">setup.py 第 15009 行</a>）：K 和 V 存成 8 位整数，每 64 个值配一个 FP16 缩放（<a href="https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/engine/include/strata/kernels/kv_q8.hpp#L7-L8" target="_blank" rel="noopener noreferrer">kv_q8.hpp 第 7–8 行</a>）。<span class="ev ev-code">代码事实</span> 照这个布局算：每层每 token 2 × 256 = 512 个值，K 和 V 共 1,024 个值，配 1,024 字节整数和 32 字节缩放，共 1,056 字节；12 个 QSA 层合计 12,672 字节，是 FP16 的 24,576 字节的 51.6%，比一半略多。<span class="ev ev-est">教学推演</span> 从 64K 起，内存装得下时，setup 还会开 KV 流式：整段 KV 放内存，显存只留注意力常读的那部分（<a href="https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/terminal/strata_control/setup_config.py#L297-L301" target="_blank" rel="noopener noreferrer">setup_config.py 第 297–301 行</a>）。上游说明这不改变注意力读到的数值，只改变 KV 放在哪。<span class="ev ev-report">上游报告</span>[S03]</p>
 
 <h2 id="sec-4">8.4 QSA：只挑 2051 个位置来看</h2>
 <p>GQA 省的是存储。省计算的第二招更直接：<strong>不看全部，只看挑出来的</strong>。Strata 的 QSA 层每生成一个 token，先用一个便宜的<dfn>索引器</dfn>给前文所有位置打分，挑出最多 2051 个，然后只在这些位置上做真正的注意力。完整流程见图 8-6。</p>
@@ -161,7 +161,7 @@
 <p>几个关键细节，都来自 <code>qsa.hpp</code>：</p>
 <ul>
 <li><strong>2051 是怎么来的。</strong>选择宽度是 min(n_kv, 2048 + 4 − 1)，n_kv 是已缓存的位置数。2048 是“按块选”的预算，每块 4 个位置；多出的 3 个，是还没凑满一块的尾巴。上下文不超过 2051 时，选择就是“全选”，而且必须和全选<strong>一模一样</strong>，不能近似。<span class="ev ev-code">代码事实</span>[S18]</li>
-<li><strong>索引器很便宜。</strong>它每 4 个位置只存一把 128 维的钥匙（4 个原始键的平均，再归一化、旋转）。<span class="ev ev-code">代码事实</span>[S18] 打分时，4 个索引头各自算点积、各自过 ReLU，再相加，<strong>没有</strong> softmax，也<strong>没有</strong>除以 √d（<code>qsa.hpp</code> 第 252–265 行）。和真正的注意力相比（每个位置 2 个 256 维的 KV 头，24 个查询头），它要碰的数据少得多。</li>
+<li><strong>索引器很便宜。</strong>它每 4 个位置只存一把 128 维的钥匙（4 个原始键的平均，再归一化、旋转）。<span class="ev ev-code">代码事实</span>[S18] 打分时，4 个索引头各自算点积、各自过 ReLU，再相加，<strong>没有</strong> softmax，也<strong>没有</strong>除以 √d（<code>qsa.hpp</code> 第 256–269 行）。和真正的注意力相比（每个位置 2 个 256 维的 KV 头，24 个查询头），它要碰的数据少得多。</li>
 <li><strong>挑前 k 名，并列按编号。</strong>选择返回分数最高的那些位置；分数相同时编号小的优先，结果按编号升序排列。[S18] 从 n 个数里挑前 k 名的算法，见第 10 章的<a href="#chapter/10/c10-top-k">「top-k 选择」</a>专栏。</li>
 <li><strong>没选中的就是不存在。</strong>没被收集的位置，在注意力里的权重<strong>正好是 0</strong>，哪怕它本来分数最高。源码的做法是把这些位置的掩码设成负无穷，e<sup>−∞</sup> = 0。[S18]</li>
 </ul>
@@ -176,7 +176,7 @@
 </ul>
 <p>QSA 的选择属于模型本身的规则；而“每步只看 2051 个”<strong>不等于</strong>“只需要存 2051 个”。下一个 token 可能选中完全不同的旧位置，所以全部 KV 都得留着，能变的只是放在哪一层存储里。</p>
 <p>上游 v0.2.7 的 KVA（“Faster long prompts”）也不是“只改位置”：它改的是读题时的计算，模型算出的状态会变。打开后，读长提示时 48 层里的第 36–47 层不再完整计算，只建出后面生成要用的状态；提示最后 2,048 个 token 仍完整计算（<a href="https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/docs/KVA.md#L1-L14" target="_blank" rel="noopener noreferrer">KVA.md 第 1–14 行</a>）。上游在 RTX 5070 上实测：读提示的速度，14K 的提示快 11%，30K 的快 18%。质量测试里，抽取类任务在 606 条事实中找到 585 条，与精确读法相同；agent 类任务 10 次里成功 6 次，精确读法两轮分别是 4 次和 7 次。读完之后的生成在快卡上会慢一些（<a href="https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/docs/KVA.md#L28-L37" target="_blank" rel="noopener noreferrer">KVA.md 第 28–37 行</a>）。它在每个发布版里都默认关闭，设 <code>STRATA_KVA=1</code> 才开。它只在 Qwen3.8-Flash-Next、一张 CUDA 或 HIP 卡、提示至少 4,096 个 token 时生效（<a href="https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/docs/KVA.md#L45-L52" target="_blank" rel="noopener noreferrer">KVA.md 第 45–52 行</a>）。<span class="ev ev-report">上游报告</span> 这是用答案的忠实度换速度，要自己决定，不是白送的加速。</p>
-<p>路由偏置 <code>STRATA_ROUTE_PRIOR</code>（CUDA）是同类的另一个例子：让路由器偏向已经在显存里的专家。上游在 RTX 3060 12 GB 上测到生成快 15%（故事）和 37%（代码），80 项任务没有复制或代码错误；但 10 个 agent 任务平均通过 4.5 个，关闭时平均 5.6 个，长会话里还可能重复自己。v0.2.7 曾对 13 GiB 以下的 NVIDIA 独显默认打开，v0.2.8 收回；到 v0.2.9 它在所有卡上都是需要自己打开的选项（<a href="https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/docs/DETAILS.md#L1302" target="_blank" rel="noopener noreferrer">DETAILS.md 第 1041 行</a>；<a href="https://github.com/Niko1221/Strata/blob/c62d5e3a15b40ea51c96aae9e8d36928965f53ab/docs/DETAILS.md#L1244" target="_blank" rel="noopener noreferrer">第 1244 行</a>）。<span class="ev ev-report">上游报告</span></p>
+<p>路由偏置 <code>STRATA_ROUTE_PRIOR</code>（CUDA）是同类的另一个例子：让路由器偏向已经在显存里的专家。上游在 RTX 3060 12 GB 上测到生成快 15%（故事）和 37%（代码），80 项任务没有复制或代码错误；但 10 个 agent 任务平均通过 4.5 个，关闭时平均 5.6 个，长会话里还可能重复自己。v0.2.7 曾对 13 GiB 以下的 NVIDIA 独显默认打开，v0.2.8 收回；到 v0.2.9 它在所有卡上都是需要自己打开的选项（<a href="https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/docs/DETAILS.md#L1302" target="_blank" rel="noopener noreferrer">DETAILS.md 第 1302 行</a>；<a href="https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/docs/DETAILS.md#L1540" target="_blank" rel="noopener noreferrer">第 1540 行</a>）。<span class="ev ev-report">上游报告</span></p>
 <p>选择边界也很敏感。第 2051 名和第 2052 名的分数可能只差一点点，一个极小的数值误差就能换掉一个位置，而换掉的是注意力的一整份输入。所以 Strata 的索引键用 FP32 存，而不是更省的 FP16：注释算过，FP16 会让每个分数产生约 2<sup>−11</sup> 的相对扰动，而选择边界恰恰是这种扰动最要命的地方；FP32 的代价是 12 个 QSA 层每个 token 共 1.5 KiB。[S18] 计划里的 8 位索引键，要先用“选择翻转率”的实测数据证明自己。[S18]</p>
 <p>因果掩码也要分阶段看。<code>qsa.hpp</code> 明确把自己限定为“只服务生成阶段”：生成时，缓存里的每个位置天然都在当前查询之前，掩码的唯一内容是尾巴的映射。读题阶段的掩码是逐行的：查询 i 只能看最后一个位置不超过 i 的整块，外加尾巴里的位置，属于另一条代码路径。[S18] 能通过单 token 测试的代码，未必能通过多行读题的因果测试。</p>
 
@@ -204,7 +204,7 @@
 <h3>页表置换测试：布局不许泄漏进结果</h3>
 <p>KV 缓存按页存放，逻辑位置 t 的第 h 个头，物理上在 <code>(table[t / page_size] × n_head_kv + h) × page_size + t % page_size</code>。同一页里，一个头的连续位置挨在一起，这是注意力最想要的访问方式。为了保证布局不影响结果，测试用页大小 1、4、512 跑同一组数据，并且随机打乱页表，要求注意力输出<strong>完全相同</strong>。[S18] 这正是“只改位置”类优化的验收标准。</p>
 <h3>尾巴位置一定会被选中</h3>
-<p>还没凑满一块的最后几个位置，没有自己的池化钥匙。索引器给它们加上 10<sup>9</sup> 的分数，保证它们一定入选；这和 llama.cpp 在生成阶段的因果输入一致（<code>qsa.hpp</code> 第 258–261 行）。这也解释了选择宽度为什么是 2048 + 3：最多 3 个尾巴位置，加上整块的预算。</p>
+<p>还没凑满一块的最后几个位置，没有自己的池化钥匙。索引器给它们加上 10<sup>9</sup> 的分数，保证它们一定入选；这和 llama.cpp 在生成阶段的因果输入一致（<code>qsa.hpp</code> 第 262–265 行）。这也解释了选择宽度为什么是 2048 + 3：最多 3 个尾巴位置，加上整块的预算。</p>
 <h3>怎样验收一个选择实现</h3>
 <p>“所有分数误差都小于 10<sup>−4</sup>”不足以证明两次计算选中了同样的位置。验收要分三层比较：选中的位置编号是否一致（精确比较）；收集到的 K、V 数据是否一致；最后的注意力输出是否在容差内。还要专门构造分数非常接近的样本，观察微小扰动何时改变 top-k 的边界；构造分数并列的样本，验证“编号小的优先”的规则。把三个问题压成一句“误差很小”，会掩盖真正的差异。</p>
 <h3>“无损”要说清楚是哪一种</h3>
