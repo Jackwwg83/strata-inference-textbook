@@ -3,7 +3,7 @@
     "id": "S01",
     "title": "프로젝트 범위와 사용 한계",
     "kind": "문서",
-    "note": "프로젝트가 주장하는 모델(Qwen3.8-Flash-Next의 여러 양자화 팩, Qwen3.6-35B-A3B, DeepSeek-V4.1-Flash), 하드웨어(Intel Arc, Apple Silicon Mac, DGX Spark 포함)와 설치 방법. 독립적인 실측이 아님."
+    "note": "프로젝트가 주장하는 모델(Qwen4-35B-A3B, Qwen3.8-Flash-Next의 여러 양자화 팩, Tencent Hy4-Flash, Qwen3.6-35B-A3B / Ornith-1.5-35B-A3B, Inkling 2 Mini), 하드웨어(Intel Arc, Apple Silicon Mac, DGX Spark, Strix Halo 포함)와 설치 방법(데스크톱 앱, 터미널, 소스). DeepSeek-V4.1-Flash는 v0.2.14에서 제거되어 이 페이지에는 더 이상 없음. 독립적인 실측이 아님."
   },
   {
     "id": "S02",
@@ -21,7 +21,7 @@
     "id": "S04",
     "title": "모델 구조와 형태 계약",
     "kind": "코드",
-    "note": "48개 층, 36 GDN / 12 QSA, 전문가 512개 등의 필드와 각 GGUF 키예요. 커널은 kCompiledGeometry로 컴파일되고, 모양이 다른 모델 파일은 로드할 때 거부돼요. 층별 check_layer / check_all은 layout.hpp에 있어요."
+    "note": "48개 층, 36 GDN / 12 QSA, 전문가 512개 등의 필드와 각 GGUF 키예요(이 값들은 기본값이고, Qwen3.8-Flash-Next의 모양이에요). 커널은 kCompiledGeometry로 컴파일되고, 모양이 다른 모델 파일은 로드할 때 거부돼요. kCompiledGeometry는 이제 빌드할 때 고른 헤더에서 와요(-DSTRATA_GEOMETRY로 geometries/ 아래 헤더를 고르고, 기본은 flash_next.hpp예요). 공통 제약은 geometry_checks.hpp에 있어요. 층별 check_layer / check_all은 layout.hpp에 있어요."
   },
   {
     "id": "S05",
@@ -45,7 +45,7 @@
     "id": "S08",
     "title": "검증 윈도우와 커밋",
     "kind": "코드",
-    "note": "run / commit / wait_commit이에요. GDN, indexer, PLE, KV는 커밋 방식이 각각 달라요. 배치 슬롯의 접두부 커밋과 파이프라인 윈도우가 있고, 선택 사항으로 확률 수락도 있어요. 유한하지 않은 logits 검사도 있어요. 헤더 주석의 비트 단위 약속은 v0.1.42부터 기본인 꼬리 건너뛰기에는 적용되지 않아요."
+    "note": "run / commit / wait_commit이에요. GDN, indexer, PLE, KV는 커밋 방식이 각각 달라요. 배치 슬롯의 접두부 커밋과 파이프라인 윈도우가 있고, 선택 사항으로 확률 수락도 있어요. 유한하지 않은 logits 검사도 있어요. 헤더 주석의 비트 단위 약속은 라우팅 꼬리 건너뛰기(v0.1.42부터 v0.2.16까지는 기본으로 켜짐, v0.2.17부터는 기본으로 꺼짐, 켜면 답이 조금 달라져요)에는 적용되지 않아요."
   },
   {
     "id": "S09",
@@ -69,7 +69,7 @@
     "id": "S12",
     "title": "청크 프리필 인터페이스",
     "kind": "코드",
-    "note": "전문가별 그룹화, DMA 링, 빌린 캐시 공간, 멀티 GPU 청크 파이프라인; 짧은 청크의 CPU 분담(NVIDIA 카드 한 장, 배치 슬롯이 없으면 기본으로 켜짐, 메모리가 빠듯하거나 전문가가 모두 VRAM에 있으면 꺼짐, 계산한 행이 GPU와 비트 단위로 같지 않음)."
+    "note": "전문가별 그룹화, DMA 링, 빌린 캐시 공간, 멀티 GPU 청크 파이프라인; 짧은 청크의 CPU 분담(CUDA GPU 한 장 또는 두 장의 층 분할이고 배치 슬롯이 없으면 기본으로 켜짐, 대상은 3072 토큰 미만의 청크, HIP에서는 단독 gfx12 또는 gfx1100~1102 개별 카드 한 장만 기본으로 켜짐, 메모리가 빠듯하면 건너뜀, 카드 한 장에 전문가가 모두 VRAM에 있으면 꺼짐, 계산한 행이 GPU와 비트 단위로 같지 않음)."
   },
   {
     "id": "S13",
@@ -87,7 +87,7 @@
     "id": "S15",
     "title": "HTTP와 엔진 경계",
     "kind": "코드",
-    "note": "FIFO 단일 시퀀스, Engine.generate, 상주 서브프로세스, 컨텍스트 거부, MockEngine. 헤더 주석에는 선택적인 이미지 생성 엔드포인트도 나와 있어요."
+    "note": "FIFO 단일 시퀀스, Engine.generate, 상주 서브프로세스, 컨텍스트 거부, MockEngine. 헤더 주석에는 선택적인 이미지 생성 엔드포인트도 나와 있어요. 파일은 나중에 나뉘었어요. Engine 인터페이스와 예외 클래스는 server_parts/engines.py에, ContextOverflow는 server_parts/base.py에 있고, StrataEngine은 server.py 825행에서 시작해요."
   },
   {
     "id": "S16",
@@ -105,7 +105,7 @@
     "id": "S18",
     "title": "QSA 인덱싱, 페이징, 선택",
     "kind": "코드",
-    "note": "GQA, 페이지 테이블, indexer, 폭 상한 2051, 동적 step 버퍼. 오래된 MiB 주석에 단위 오류가 있어요."
+    "note": "GQA, 페이지 테이블, indexer, 폭 상한 2051, 동적 step 버퍼. 오래된 MiB 주석에 단위 오류가 있어요(아직 남아 있어요). 기본 모양은 이제 kCompiledGeometry에서 가져오고, 고정값이 아니에요."
   },
   {
     "id": "S19",

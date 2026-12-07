@@ -1,5 +1,6 @@
 <div class="hook"><span class="eyebrow">换个引擎看</span>
 <p>前 28 章，Strata 在一台电脑上跑通了主线模型 Qwen3.8-Flash-Next。从 v0.2.4 起，它还能在同一类电脑上跑 DeepSeek-V4.1-Flash——靠的是一条新移植来的引擎路径 <code>strata-dsv41</code>（CMake 注释称它为第三个引擎路径，与主线内核互不共享符号），从开源项目 Project Maya 的 maya-ds4 移植而来。这一页打地基：引擎从哪来、500 GB 的文件放在哪、实测速度是什么条件下测的。每一页的对照线索都是同一句话：这个数在什么机器上测的？</p></div>
+<div class="callout"><strong>版本说明：</strong>Strata 从 v0.2.14 起不再运行 DeepSeek-V4.1-Flash，v0.2.13 是最后一个能安装和启动它的版本。2026-11-11，上游删除了 strata-dsv41 引擎的源码、测试和实验工具。<span class="ev ev-report">上游报告</span>（v0.2.28 的 docs/DEEPSEEK41.md 第 1–5 行）本专栏讲的是 v0.2.9 的实现，所有代码链接都锁定在 v0.2.9（提交 c62d5e3a）。正文各章已经升级到 v0.2.28。</div>
 <p class="tldr"><strong>一句话：</strong>strata-dsv41 是第三个引擎路径——独立可执行文件，不和 Qwen 内核共享符号，一条管道一次处理一个请求；一台电脑把专家分层存放、UD 集的 Engram 表放 SSD，2-bit 集的 111 GB 表从内存或 SSD 读。本页所有数字都带着测量条件（机器、文件集、版本、默认参数），搬动数字时请把条件一起搬走。</p>
 
 <h2 id="sec-1">1.1 另一个引擎：从 Maya 移植来的一段代码</h2>

@@ -10,10 +10,10 @@
 <text class="f-text" fill="#182f2b" x="200" y="30" font-size="14" font-weight="600" text-anchor="middle">你的应用</text>
 <text class="f-muted" fill="#5c6d66" x="200" y="48" font-size="12" text-anchor="middle">聊天网页、编程助手、OpenAI SDK……</text>
 <rect class="f-soft" fill="#e5f1df" x="50" y="84" width="300" height="50" rx="10"/>
-<text class="f-text" fill="#182f2b" x="200" y="106" font-size="14" font-weight="600" text-anchor="middle">HTTP 服务：serve/server.py</text>
+<text class="f-text" fill="#182f2b" x="200" y="106" font-size="13" font-weight="600" text-anchor="middle">HTTP 服务：terminal/serve/server.py</text>
 <text class="f-muted" fill="#5c6d66" x="200" y="124" font-size="12" text-anchor="middle">认路径、查 API Key、排队、写 SSE</text>
 <rect class="f-box" fill="#ffffff" stroke="#dce3d9" x="50" y="160" width="300" height="50" rx="10"/>
-<text class="f-text" fill="#182f2b" x="200" y="182" font-size="14" font-weight="600" text-anchor="middle">文本前端：serve/frontend.py</text>
+<text class="f-text" fill="#182f2b" x="200" y="182" font-size="13" font-weight="600" text-anchor="middle">文本前端：terminal/serve/frontend.py</text>
 <text class="f-muted" fill="#5c6d66" x="200" y="200" font-size="12" text-anchor="middle">套聊天模板 · 把输出分成思考、正文、工具调用</text>
 <rect class="f-accent" fill="#136d5a" x="50" y="236" width="300" height="50" rx="10"/>
 <text class="f-on" fill="#ffffff" x="200" y="258" font-size="14" font-weight="600" text-anchor="middle">引擎边界：Engine.generate</text>
@@ -28,9 +28,9 @@
 <text class="f-muted" fill="#5c6d66" x="208" y="303" font-size="12">一行一条命令或结果</text>
 <text class="f-muted" fill="#5c6d66" x="200" y="388" font-size="12" text-anchor="middle">上面三层只处理文字；只有最下面一层用到显卡</text>
 </svg><figcaption>图 23-1　Strata 的服务层。HTTP 服务和文本前端只处理文字，所以不装显卡也能测试；真正的计算在最下面的常驻进程里。</figcaption></figure>
-<p><code>serve/server.py</code> 开头就写明了它的职责：在“把 token 编号映射成 token 的任何引擎”之上，提供 OpenAI 和 Anthropic 两种风格的接口。端点包括 <code>POST /v1/chat/completions</code>（OpenAI 风格，支持流式和非流式）、<code>POST /v1/messages</code>（Anthropic 风格）、<code>GET /v1/models</code>、<code>GET /health</code> 等。<span class="ev ev-code">代码事实</span>[S15] v0.1.39 又加了 OpenAI 的 Responses 接口 <code>POST /v1/responses</code>，给 Codex CLI 用。它是无状态的：服务器不保存回答，客户端每次都把整段对话发过来。文件开头的端点清单还没写上它：注释落后于代码。<span class="ev ev-code">代码事实</span></p>
+<p><code>terminal/serve/server.py</code> 开头就写明了它的职责：在“把 token 编号映射成 token 的任何引擎”之上，提供 OpenAI 和 Anthropic 两种风格的接口。端点包括 <code>POST /v1/chat/completions</code>（OpenAI 风格，支持流式和非流式）、<code>POST /v1/messages</code>（Anthropic 风格）、<code>GET /v1/models</code>、<code>GET /health</code> 等。<span class="ev ev-code">代码事实</span>[S15] v0.1.39 又加了 OpenAI 的 Responses 接口 <code>POST /v1/responses</code>，给 Codex CLI 用。它是无状态的：服务器不保存回答，客户端每次都把整段对话发过来。文件开头的端点清单还没写上它：注释落后于代码。<span class="ev ev-code">代码事实</span></p>
 <p>它和引擎之间的约定只有一个函数：<code>Engine.generate(prompt_ids, max_new, sampling, cancel)</code>，返回一个逐个产出 token 编号的迭代器。真实的 <code>StrataEngine</code> 让一个 <code>strata --serve</code> 进程常驻，通过标准输入输出和它对话；<code>MockEngine</code> 则按剧本吐 token，让每条接口路径都能在没有显卡的机器上测试。[S15]</p>
-<p><code>serve/frontend.py</code> 开头的第一句话是：“这里的一切都是文本：没有模型，没有 GPU。”它做三件事：把 OpenAI 和 Anthropic 两种请求格式统一成聊天模板要的消息列表；用模型自带的 Jinja 模板渲染提示词，并用 10 个样例核对过和 Hugging Face 的结果一致；把流式输出增量地拆成思考、正文和工具调用，<strong>从不发出半个标签</strong>。<span class="ev ev-code">代码事实</span>[S16] v0.1.40 起，渲染之前还会去掉历史里空的助手回合（没有文字、图片和工具调用），最后一条消息除外，免得客户端的历史教模型“什么也不答”；设 <code>STRATA_KEEP_EMPTY_TURNS=1</code> 可以恢复旧做法。<span class="ev ev-code">代码事实</span></p>
+<p><code>terminal/serve/frontend.py</code> 开头的第一句话是：“这里的一切都是文本：没有模型，没有 GPU。”它做三件事：把 OpenAI 和 Anthropic 两种请求格式统一成聊天模板要的消息列表；用模型自带的 Jinja 模板渲染提示词，并用 10 个样例核对过和 Hugging Face 的结果一致；把流式输出增量地拆成思考、正文和工具调用，<strong>从不发出半个标签</strong>。<span class="ev ev-code">代码事实</span>[S16] v0.1.40 起，渲染之前还会去掉历史里空的助手回合（没有文字、图片和工具调用），最后一条消息除外，免得客户端的历史教模型“什么也不答”；设 <code>STRATA_KEEP_EMPTY_TURNS=1</code> 可以恢复旧做法。<span class="ev ev-code">代码事实</span></p>
 <p class="bridge"><strong>学过计算机的同学：</strong>这就是《计算机网络》里分层思想的一个小号版本：每层只和上下两层打交道，接口约定好了，层内实现可以随意替换。<code>MockEngine</code> 能顶替真引擎，正是因为边界只有 <code>generate</code> 这一个函数。</p>
 
 <h2 id="sec-2">23.2 回答为什么能边写边送</h2>
@@ -122,7 +122,7 @@
 <text class="f-muted" fill="#5c6d66" x="200" y="244" font-size="12" text-anchor="middle">高亮的标记位说明身份，其余位按顺序拼出码点</text>
 </svg><figcaption>图 23-4　UTF-8 把“中”拆成 E4 B8 AD 三个字节。只看第一个字节就知道这个字一共几个字节，所以解码器能判断“这块结尾是不是半个字”。</figcaption></figure>
 </aside>
-<p>Strata 自己就要处理这个问题，而且是在更早的地方：模型的一个 token 未必是一个完整的字。<code>serve/server.py</code> 里的 <code>Detokenizer</code> 把每个 token 的字节送进一个增量 UTF-8 解码器，完整的字立刻发出，跨 token 的半个字先扣住，等后面的 token 补齐。<span class="ev ev-code">代码事实</span> 代码注释还记了一笔账：旧做法每来一个 token 就把<strong>全部</strong>已生成的编号重新解码一遍，回答到 8K token 时每个 token 要多花 2 毫秒，到 16K 时多花 4 毫秒；增量解码每个 token 的开销是常数。</p>
+<p>Strata 自己就要处理这个问题，而且是在更早的地方：模型的一个 token 未必是一个完整的字。<code>terminal/serve/server_parts/core.py</code> 里的 <code>Detokenizer</code> 把每个 token 的字节送进一个增量 UTF-8 解码器，完整的字立刻发出，跨 token 的半个字先扣住，等后面的 token 补齐。<span class="ev ev-code">代码事实</span> 代码注释还记了一笔账：旧做法每来一个 token 就把<strong>全部</strong>已生成的编号重新解码一遍，回答到 8K token 时每个 token 要多花 2 毫秒，到 16K 时多花 4 毫秒；增量解码每个 token 的开销是常数。</p>
 <p>服务器把字节写出去以后，客户端要再解决一遍同样的问题，而且还多了一层：事件也会被切开。下面的切片器把一段 126 字节的 SSE 流随机切块，让两个客户端同时接收：</p>
 <div class="viz" data-viz="sse-chunk-split"><figure class="fig"><svg viewBox="0 0 400 248" role="img" aria-label="图 23-5：“你”的三个字节被切在两块之间。粗心的客户端每块单独解码，得到乱码；正确的客户端先扣住 E4，凑齐后才解出“你”">
 <text class="f-text" fill="#182f2b" x="200" y="18" font-size="13" font-weight="600" text-anchor="middle">一个“你”字被切在两块之间</text>
@@ -234,7 +234,7 @@
 <h3>例题：一个汉字在三个块里</h3>
 <p>“中”的三个字节 E4 B8 AD 分在三个网络块里。每块单独当完整文本解码，会得到三个替换字符。增量解码器读到 E4 时知道还缺 2 个字节，先扣住；读到 B8 还缺 1 个；读到 AD 才输出“中”。同理，<code>data: {"delta":"中"}</code> 后面的两个换行，也可能被切在冒号、引号或两个换行之间的任意位置。网络块数和 token 数之间没有固定关系。</p>
 <h3>“OpenAI 兼容”指的是一个接口子集</h3>
-<p>“兼容”要按实现了哪些端点、哪些字段、什么语义来理解，不能只凭路径长得像 <code>/v1/...</code> 就判断全部兼容。本书只描述 <code>serve/server.py</code> 开头列出的端点和边界 [S15]，没有逐个审计所有协议字段。v0.1.39 新加的 <code>/v1/responses</code> 不在那份清单里。它的流式事件每条都带一行 <code>event:</code> 名字，从 <code>response.created</code> 开始，以 <code>response.completed</code>（或 incomplete、failed）结束。本书也没有审计它。<span class="ev ev-report">上游报告</span>几个读源码能确认的细节：第一个事件的 delta 是 <code>{"role":"assistant","content":""}</code>；思考内容放在 <code>reasoning_content</code> 字段；取消导致的结束，对客户端报告为 <code>stop</code>。</p>
+<p>“兼容”要按实现了哪些端点、哪些字段、什么语义来理解，不能只凭路径长得像 <code>/v1/...</code> 就判断全部兼容。本书只描述 <code>terminal/serve/server.py</code> 开头列出的端点和边界 [S15]，没有逐个审计所有协议字段。v0.1.39 新加的 <code>/v1/responses</code> 不在那份清单里。它的流式事件每条都带一行 <code>event:</code> 名字，从 <code>response.created</code> 开始，以 <code>response.completed</code>（或 incomplete、failed）结束。本书也没有审计它。<span class="ev ev-report">上游报告</span>几个读源码能确认的细节：第一个事件的 delta 是 <code>{"role":"assistant","content":""}</code>；思考内容放在 <code>reasoning_content</code> 字段；取消导致的结束，对客户端报告为 <code>stop</code>。</p>
 <h3>流已经开始了，才发现出错怎么办</h3>
 <p>HTTP 状态码在响应头里，响应头一旦发出就不能改。所以 Strata 把能提前发现的错误放在流开始之前：提问本身就装不进上下文时，直接回 400 拒绝，从不偷偷截断提问。提问装得下、但提问加最大输出长度超过上下文时，v0.2.0-beta 起默认把最大输出长度缩短到剩下的空间；在运行配置里写 <code>"fit_max_tokens": false</code>（或启动参数 <code>--no-fit-max-tokens</code>），就回到严格的 400。<span class="ev ev-code">代码事实</span>[S15] 流开始后引擎才报错（例如引擎进程意外退出），状态码已经是 200 了，Strata 就在流里写一个带 <code>error</code> 字段的事件，再写 <code>data: [DONE]</code> 正常收尾；Anthropic 风格的接口则写一个 <code>event: error</code> 事件。<span class="ev ev-code">代码事实</span> 客户端必须检查事件内容，不能只看状态码。</p>
 <h3>模板沙箱只管模板这一层</h3>

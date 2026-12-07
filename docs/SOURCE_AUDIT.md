@@ -1,6 +1,6 @@
 # 源码研究范围与关键复核
 
-研究日期：2026-11-02（v0.2.9 重新锚定）。固定 SHA：`c62d5e3a15b40ea51c96aae9e8d36928965f53ab`。
+研究日期：2026-12-07（v0.2.28 重新锚定；此前为 2026-11-02 的 v0.2.9）。固定 SHA：`e654c31512de7dce66cd767c210ffb28d8e26fb9`。
 
 ## 阅读范围
 
@@ -8,25 +8,25 @@
 
 | 来源 | 文件 / 窗口 | 关注点 |
 | --- | --- | --- |
-| [S01](https://github.com/Niko1221/Strata/blob/c62d5e3a15b40ea51c96aae9e8d36928965f53ab/README.md#L1-L194) | `README.md` L1–L194 | 项目宣称的模型（Qwen3.8-Flash-Next 的几家量化包、Qwen3.6-35B-A3B、DeepSeek-V4.1-Flash）、硬件（含 Intel Arc、Apple Silicon Mac、DGX Spark）与安装方式；并非独立实测。 |
-| [S02](https://github.com/Niko1221/Strata/blob/c62d5e3a15b40ea51c96aae9e8d36928965f53ab/docs/HOW_IT_WORKS.md#L1-L77) | `docs/HOW_IT_WORKS.md` L1–L77 | GPU 热专家、CPU 缺失专家、SSD n-gram，及 MTP / prompt lookup。 |
-| [S03](https://github.com/Niko1221/Strata/blob/c62d5e3a15b40ea51c96aae9e8d36928965f53ab/docs/DETAILS.md#L43-L334) | `docs/DETAILS.md` L43–L334 | 版本混合的性能表、KV 缓存、低内存模式、Linux 文件层、草稿层与输出确定性；本教材未复测。 |
-| [S04](https://github.com/Niko1221/Strata/blob/c62d5e3a15b40ea51c96aae9e8d36928965f53ab/include/strata/core/geometry.hpp#L1-L79) | `include/strata/core/geometry.hpp` L1–L79 | 48 层、36 GDN / 12 QSA、512 专家等字段与各自的 GGUF 键；内核按 kCompiledGeometry 编译，形状不同的模型文件在加载时被拒绝。逐层的 check_layer / check_all 在 layout.hpp。 |
-| [S05](https://github.com/Niko1221/Strata/blob/c62d5e3a15b40ea51c96aae9e8d36928965f53ab/include/strata/core/expert_cache.hpp#L1-L250) | `include/strata/core/expert_cache.hpp` L1–L250 | 槽位、分层准入、异步填充、字节校验；开头含历史阶段注释。 |
-| [S06](https://github.com/Niko1221/Strata/blob/c62d5e3a15b40ea51c96aae9e8d36928965f53ab/include/strata/core/expert_source.hpp#L1-L299) | `include/strata/core/expert_source.hpp` L1–L299 | 固定地址不等于固定内容；路由权重仅应用一次；RAM 补集与临时指针。 |
-| [S07](https://github.com/Niko1221/Strata/blob/c62d5e3a15b40ea51c96aae9e8d36928965f53ab/include/strata/core/coupled_draft.hpp#L1-L106) | `include/strata/core/coupled_draft.hpp` L1–L106 | 默认与目标采样结果精确匹配；位置计数器与惩罚历史；耦合开关默认关闭；可选的 STRATA_SPEC_PROB 改为按概率接受。 |
-| [S08](https://github.com/Niko1221/Strata/blob/c62d5e3a15b40ea51c96aae9e8d36928965f53ab/include/strata/core/verify.hpp#L1-L353) | `include/strata/core/verify.hpp` L1–L353 | run / commit / wait_commit；GDN、indexer、PLE 与 KV 的不同提交方式；批槽位的前缀提交与流水线窗口；可选的概率接受；非有限 logits 检查。头注释的逐位承诺不覆盖 v0.1.42 起默认的尾部跳过。 |
-| [S09](https://github.com/Niko1221/Strata/blob/c62d5e3a15b40ea51c96aae9e8d36928965f53ab/src/spec/controller.cpp#L1-L73) | `src/spec/controller.cpp` L1–L73 | 期望产出 / 成本决策、条件接受率与 EMA；未审计所有调用分支。 |
-| [S10](https://github.com/Niko1221/Strata/blob/c62d5e3a15b40ea51c96aae9e8d36928965f53ab/include/strata/core/conversation_cache.hpp#L1-L339) | `include/strata/core/conversation_cache.hpp` L1–L339 | token 前缀、图像身份、steering 模式、容量、可选的钉住共享前缀；不是多租户安全契约。 |
-| [S11](https://github.com/Niko1221/Strata/blob/c62d5e3a15b40ea51c96aae9e8d36928965f53ab/src/ngram/ple_reader.cpp#L1-L126) | `src/ngram/ple_reader.cpp` L1–L126 | 八路组相联、组内轮换替换、页对齐及 I/O 线程。 |
-| [S12](https://github.com/Niko1221/Strata/blob/c62d5e3a15b40ea51c96aae9e8d36928965f53ab/include/strata/prefill/prefill.hpp#L1-L341) | `include/strata/prefill/prefill.hpp` L1–L341 | 按专家分组、DMA 环、借用缓存空间、多 GPU chunk 流水；短块的 CPU 分担（单张 NVIDIA 卡、无批槽位时默认开，内存紧张或专家全在显存时不开；算出的行与 GPU 不逐位相同）。 |
-| [S13](https://github.com/Niko1221/Strata/blob/c62d5e3a15b40ea51c96aae9e8d36928965f53ab/include/strata/core/session.hpp#L1-L166) | `include/strata/core/session.hpp` L1–L166 | k=10、各层状态、共享 scratch、分层范围、图捕获与残差依赖。 |
-| [S14](https://github.com/Niko1221/Strata/blob/c62d5e3a15b40ea51c96aae9e8d36928965f53ab/src/core/layer.cpp#L1-L178) | `src/core/layer.cpp` L1–L178 | 量化代码 / scale / offset 字节核验；权重类型而非名称决定计算分派。 |
-| [S15](https://github.com/Niko1221/Strata/blob/c62d5e3a15b40ea51c96aae9e8d36928965f53ab/serve/server.py#L1-L437) | `serve/server.py` L1–L437 | FIFO 单序列、Engine.generate、驻留子进程、context 拒绝、MockEngine；头注释也列出可选的图片生成端点。 |
-| [S16](https://github.com/Niko1221/Strata/blob/c62d5e3a15b40ea51c96aae9e8d36928965f53ab/serve/frontend.py#L1-L196) | `serve/frontend.py` L1–L196 | 消息归一化（已完成的空助手回合不渲染）、Jinja 模板、reasoning / content / tool 增量解析。 |
-| [S17](https://github.com/Niko1221/Strata/blob/c62d5e3a15b40ea51c96aae9e8d36928965f53ab/include/strata/kernels/gdn.hpp#L1-L97) | `include/strata/kernels/gdn.hpp` L1–L97 | 衰减先于秩一更新；模运算头映射；L2 与 RMS 区别。开头层数注释过时。 |
-| [S18](https://github.com/Niko1221/Strata/blob/c62d5e3a15b40ea51c96aae9e8d36928965f53ab/include/strata/kernels/qsa.hpp#L1-L145) | `include/strata/kernels/qsa.hpp` L1–L145 | GQA、页表、indexer、2051 宽度上界、动态 step buffer。旧 MiB 注释有单位错误。 |
-| [S19](https://github.com/Niko1221/Strata/blob/c62d5e3a15b40ea51c96aae9e8d36928965f53ab/LICENSE#L1-L21) | `LICENSE` L1–L21 | 仓库代码许可；不能代替模型权重及其他第三方许可。 |
+| [S01](https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/README.md#L1-L196) | `README.md` L1–L196 | 项目宣称的模型（Qwen4-35B-A3B、Qwen3.8-Flash-Next 的几家量化包、Tencent Hy4-Flash、Qwen3.6-35B-A3B / Ornith-1.5-35B-A3B、Inkling 2 Mini）、硬件（含 Intel Arc、Apple Silicon Mac、DGX Spark、Strix Halo）与安装方式（桌面应用、终端、源码）；DeepSeek-V4.1-Flash 已在 v0.2.14 移除，此页不再列出；并非独立实测。 |
+| [S02](https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/docs/HOW_IT_WORKS.md#L1-L77) | `docs/HOW_IT_WORKS.md` L1–L77 | GPU 热专家、CPU 缺失专家、SSD n-gram，及 MTP / prompt lookup。 |
+| [S03](https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/docs/DETAILS.md#L42-L407) | `docs/DETAILS.md` L42–L407 | 版本混合的性能表、KV 缓存、低内存模式、Linux 文件层、草稿层与输出确定性；本教材未复测。 |
+| [S04](https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/engine/include/strata/core/geometry.hpp#L1-L92) | `engine/include/strata/core/geometry.hpp` L1–L92 | 48 层、36 GDN / 12 QSA、512 专家等字段与各自的 GGUF 键（这些是默认值，即 Qwen3.8-Flash-Next 的形状）；内核按 kCompiledGeometry 编译，形状不同的模型文件在加载时被拒绝。kCompiledGeometry 现在由构建时选定的头文件给出（-DSTRATA_GEOMETRY 选 geometries/ 下的头，默认 flash_next.hpp），通用约束在 geometry_checks.hpp。逐层的 check_layer / check_all 在 layout.hpp。 |
+| [S05](https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/engine/include/strata/core/expert_cache.hpp#L1-L255) | `engine/include/strata/core/expert_cache.hpp` L1–L255 | 槽位、分层准入、异步填充、字节校验；开头含历史阶段注释。 |
+| [S06](https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/engine/include/strata/core/expert_source.hpp#L1-L318) | `engine/include/strata/core/expert_source.hpp` L1–L318 | 固定地址不等于固定内容；路由权重仅应用一次；RAM 补集与临时指针。 |
+| [S07](https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/engine/include/strata/core/coupled_draft.hpp#L1-L106) | `engine/include/strata/core/coupled_draft.hpp` L1–L106 | 默认与目标采样结果精确匹配；位置计数器与惩罚历史；耦合开关默认关闭；可选的 STRATA_SPEC_PROB 改为按概率接受。 |
+| [S08](https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/engine/include/strata/core/verify.hpp#L1-L443) | `engine/include/strata/core/verify.hpp` L1–L443 | run / commit / wait_commit；GDN、indexer、PLE 与 KV 的不同提交方式；批槽位的前缀提交与流水线窗口；可选的概率接受；非有限 logits 检查。头注释的逐位承诺不覆盖路由尾部跳过（v0.1.42 到 v0.2.16 默认开，v0.2.17 起默认关；开启时答案会略有不同）。 |
+| [S09](https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/engine/src/spec/controller.cpp#L1-L73) | `engine/src/spec/controller.cpp` L1–L73 | 期望产出 / 成本决策、条件接受率与 EMA；未审计所有调用分支。 |
+| [S10](https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/engine/include/strata/core/conversation_cache.hpp#L1-L457) | `engine/include/strata/core/conversation_cache.hpp` L1–L457 | token 前缀、图像身份、steering 模式、容量、可选的钉住共享前缀；不是多租户安全契约。 |
+| [S11](https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/engine/src/ngram/ple_reader.cpp#L1-L136) | `engine/src/ngram/ple_reader.cpp` L1–L136 | 八路组相联、组内轮换替换、页对齐及 I/O 线程。 |
+| [S12](https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/engine/include/strata/prefill/prefill.hpp#L1-L446) | `engine/include/strata/prefill/prefill.hpp` L1–L446 | 按专家分组、DMA 环、借用缓存空间、多 GPU chunk 流水；短块的 CPU 分担（CUDA 单卡或两卡层拆分、无批槽位时默认开，块小于 3072 个 token；HIP 只有单张 gfx12 或 gfx1100 到 1102 的独立卡默认开；内存紧张时跳过，单卡且专家全在显存时不开；算出的行与 GPU 不逐位相同）。 |
+| [S13](https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/engine/include/strata/core/session.hpp#L1-L166) | `engine/include/strata/core/session.hpp` L1–L166 | k=10、各层状态、共享 scratch、分层范围、图捕获与残差依赖。 |
+| [S14](https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/engine/src/core/layer.cpp#L1-L179) | `engine/src/core/layer.cpp` L1–L179 | 量化代码 / scale / offset 字节核验；权重类型而非名称决定计算分派。 |
+| [S15](https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/terminal/serve/server.py#L1-L553) | `terminal/serve/server.py` L1–L553 | FIFO 单序列、Engine.generate、驻留子进程、context 拒绝、MockEngine；头注释也列出可选的图片生成端点。文件后来被拆分：Engine 接口与各异常类在 server_parts/engines.py，ContextOverflow 在 server_parts/base.py，StrataEngine 在 server.py 第 825 行起。 |
+| [S16](https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/terminal/serve/frontend.py#L1-L299) | `terminal/serve/frontend.py` L1–L299 | 消息归一化（已完成的空助手回合不渲染）、Jinja 模板、reasoning / content / tool 增量解析。 |
+| [S17](https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/engine/include/strata/kernels/gdn.hpp#L1-L97) | `engine/include/strata/kernels/gdn.hpp` L1–L97 | 衰减先于秩一更新；模运算头映射；L2 与 RMS 区别。开头层数注释过时。 |
+| [S18](https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/engine/include/strata/kernels/qsa.hpp#L1-L149) | `engine/include/strata/kernels/qsa.hpp` L1–L149 | GQA、页表、indexer、2051 宽度上界、动态 step buffer。旧 MiB 注释有单位错误（仍在）。默认形状现在取自 kCompiledGeometry，不再写死。 |
+| [S19](https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/LICENSE#L1-L21) | `LICENSE` L1–L21 | 仓库代码许可；不能代替模型权重及其他第三方许可。 |
 
 ## 关键复核与教学用途
 

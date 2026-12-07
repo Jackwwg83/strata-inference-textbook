@@ -3,7 +3,7 @@
     "id": "S01",
     "title": "Alcance del proyecto y límites de uso",
     "kind": "Documentos",
-    "note": "Los modelos que declara el proyecto (varios paquetes cuantizados de Qwen3.8-Flash-Next, Qwen3.6-35B-A3B, DeepSeek-V4.1-Flash), el hardware (incluidos Intel Arc, Mac con Apple Silicon y DGX Spark) y los métodos de instalación; no es una medición independiente."
+    "note": "Los modelos que declara el proyecto (Qwen4-35B-A3B, varios paquetes cuantizados de Qwen3.8-Flash-Next, Tencent Hy4-Flash, Qwen3.6-35B-A3B / Ornith-1.5-35B-A3B, Inkling 2 Mini), el hardware (incluidos Intel Arc, Mac con Apple Silicon, DGX Spark y Strix Halo) y los métodos de instalación (aplicación de escritorio, terminal, código fuente); DeepSeek-V4.1-Flash se eliminó en la v0.2.14 y esta página ya no lo lista; no es una medición independiente."
   },
   {
     "id": "S02",
@@ -21,7 +21,7 @@
     "id": "S04",
     "title": "Geometría del modelo y contrato de formas",
     "kind": "Código",
-    "note": "Campos como 48 capas, 36 GDN / 12 QSA y 512 expertos, con sus claves GGUF; los kernels se compilan según kCompiledGeometry y los archivos de modelo de otra forma se rechazan al cargar. Los check_layer / check_all de cada capa están en layout.hpp."
+    "note": "Campos como 48 capas, 36 GDN / 12 QSA y 512 expertos, con sus claves GGUF (son valores por defecto, la forma de Qwen3.8-Flash-Next); los kernels se compilan según kCompiledGeometry y los archivos de modelo de otra forma se rechazan al cargar. kCompiledGeometry ahora viene de una cabecera elegida al compilar (-DSTRATA_GEOMETRY elige una cabecera de geometries/; por defecto flash_next.hpp), y las restricciones generales están en geometry_checks.hpp. Los check_layer / check_all de cada capa están en layout.hpp."
   },
   {
     "id": "S05",
@@ -45,7 +45,7 @@
     "id": "S08",
     "title": "Ventana de verificación y commit",
     "kind": "Código",
-    "note": "run / commit / wait_commit; GDN, indexer, PLE y KV confirman cada uno de forma distinta; confirmación de prefijo en los slots del batch y ventana de pipeline; aceptación probabilística opcional; comprobación de logits no finitos. El comentario de cabecera, que promete igualdad bit a bit, no cubre la omisión de cola activada por defecto desde v0.1.42."
+    "note": "run / commit / wait_commit; GDN, indexer, PLE y KV confirman cada uno de forma distinta; confirmación de prefijo en los slots del batch y ventana de pipeline; aceptación probabilística opcional; comprobación de logits no finitos. El comentario de cabecera, que promete igualdad bit a bit, no cubre la omisión de cola del enrutamiento (activada por defecto de la v0.1.42 a la v0.2.16 y desactivada por defecto desde la v0.2.17; con ella activada las respuestas cambian ligeramente)."
   },
   {
     "id": "S09",
@@ -69,7 +69,7 @@
     "id": "S12",
     "title": "Interfaz de prefill por chunks",
     "kind": "Código",
-    "note": "Agrupación por experto, el anillo de DMA, espacio de caché prestado, pipeline de chunks en varias GPU; reparto de los chunks cortos con la CPU (activado por defecto en una sola tarjeta NVIDIA sin ranuras de batching; no se activa con la memoria justa ni con todos los expertos en la VRAM; las filas que calcula la CPU no son idénticas bit a bit a las de la GPU)."
+    "note": "Agrupación por experto, el anillo de DMA, espacio de caché prestado, pipeline de chunks en varias GPU; reparto de los chunks cortos con la CPU (activado por defecto con CUDA en una GPU o con reparto por capas entre dos tarjetas y sin ranuras de batching, para chunks de menos de 3072 tokens; con HIP solo una tarjeta dedicada gfx12 o gfx1100 a 1102 lo tiene activado por defecto; se omite con la memoria justa y no se activa con una sola tarjeta si todos los expertos están en la VRAM; las filas que calcula la CPU no son idénticas bit a bit a las de la GPU)."
   },
   {
     "id": "S13",
@@ -87,7 +87,7 @@
     "id": "S15",
     "title": "Frontera entre HTTP y el motor",
     "kind": "Código",
-    "note": "Una sola secuencia FIFO, Engine.generate, subproceso residente, rechazo por contexto, MockEngine; el comentario de cabecera también menciona un endpoint opcional de generación de imágenes."
+    "note": "Una sola secuencia FIFO, Engine.generate, subproceso residente, rechazo por contexto, MockEngine; el comentario de cabecera también menciona un endpoint opcional de generación de imágenes. El archivo se dividió después: la interfaz Engine y las clases de excepción están en server_parts/engines.py, ContextOverflow está en server_parts/base.py y StrataEngine empieza en la línea 825 de server.py."
   },
   {
     "id": "S16",
@@ -105,7 +105,7 @@
     "id": "S18",
     "title": "Indexación, paginación y selección de QSA",
     "kind": "Código",
-    "note": "GQA, tabla de páginas, indexer, la cota de ancho 2051, búfer dinámico por paso. Un comentario antiguo sobre MiB tiene un error de unidades."
+    "note": "GQA, tabla de páginas, indexer, la cota de ancho 2051, búfer dinámico por paso. Un comentario antiguo sobre MiB tiene un error de unidades (sigue ahí). La forma por defecto ahora viene de kCompiledGeometry y ya no está fijada en el código."
   },
   {
     "id": "S19",
