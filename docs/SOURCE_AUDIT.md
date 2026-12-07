@@ -26,7 +26,7 @@
 | [S16](https://github.com/Niko1221/Strata/blob/c62d5e3a15b40ea51c96aae9e8d36928965f53ab/serve/frontend.py#L1-L196) | `serve/frontend.py` L1–L196 | 消息归一化（已完成的空助手回合不渲染）、Jinja 模板、reasoning / content / tool 增量解析。 |
 | [S17](https://github.com/Niko1221/Strata/blob/c62d5e3a15b40ea51c96aae9e8d36928965f53ab/include/strata/kernels/gdn.hpp#L1-L97) | `include/strata/kernels/gdn.hpp` L1–L97 | 衰减先于秩一更新；模运算头映射；L2 与 RMS 区别。开头层数注释过时。 |
 | [S18](https://github.com/Niko1221/Strata/blob/c62d5e3a15b40ea51c96aae9e8d36928965f53ab/include/strata/kernels/qsa.hpp#L1-L145) | `include/strata/kernels/qsa.hpp` L1–L145 | GQA、页表、indexer、2051 宽度上界、动态 step buffer。旧 MiB 注释有单位错误。 |
-| [S19](https://github.com/Niko1221/Strata/blob/c62d5e3a15b40ea51c96aae9e8d36928965f53ab/LICENSE#L1-L21) | `LICENSE` L1–L21 | 仓库代码许可；不能代替模型权重及其他第三方许可。 |
+| [S19](https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/LICENSE#L1-L21) | `LICENSE` L1–L21 | 仓库代码许可；不能代替模型权重及其他第三方许可。 |
 
 ## 关键复核与教学用途
 
