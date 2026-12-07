@@ -3,7 +3,7 @@
     "id": "S01",
     "title": "プロジェクトの位置づけと使用上の限界",
     "kind": "ドキュメント",
-    "note": "プロジェクトが主張するモデル（Qwen3.8-Flash-Next の複数の量子化パック、Qwen3.6-35B-A3B、DeepSeek-V4.1-Flash）、ハードウェア（Intel Arc、Apple Silicon の Mac、DGX Spark を含む）、インストール方法。独立した実測ではない。"
+    "note": "プロジェクトが主張するモデル（Qwen4-35B-A3B、Qwen3.8-Flash-Next の複数の量子化パック、Tencent Hy4-Flash、Qwen3.6-35B-A3B / Ornith-1.5-35B-A3B、Inkling 2 Mini）、ハードウェア（Intel Arc、Apple Silicon の Mac、DGX Spark、Strix Halo を含む）、インストール方法（デスクトップアプリ、ターミナル、ソース）。DeepSeek-V4.1-Flash は v0.2.14 で削除され、このページには載せていない。独立した実測ではない。"
   },
   {
     "id": "S02",
@@ -21,7 +21,7 @@
     "id": "S04",
     "title": "モデルのジオメトリと形状の契約",
     "kind": "コード",
-    "note": "48 層、36 GDN / 12 QSA、512 エキスパートなどのフィールドと、それぞれの GGUF キー。カーネルは kCompiledGeometry に合わせてコンパイルされ、形状の違うモデルファイルは読み込み時に拒否される。層ごとの check_layer / check_all は layout.hpp にある。"
+    "note": "48 層、36 GDN / 12 QSA、512 エキスパートなどのフィールドと、それぞれの GGUF キー（これらは既定値で、Qwen3.8-Flash-Next の形状）。カーネルは kCompiledGeometry に合わせてコンパイルされ、形状の違うモデルファイルは読み込み時に拒否される。kCompiledGeometry は、いまはビルド時に選んだヘッダから与えられる（-DSTRATA_GEOMETRY で geometries/ 下のヘッダを選び、既定は flash_next.hpp）。共通の制約は geometry_checks.hpp にある。層ごとの check_layer / check_all は layout.hpp にある。"
   },
   {
     "id": "S05",
@@ -45,7 +45,7 @@
     "id": "S08",
     "title": "検証ウィンドウとコミット",
     "kind": "コード",
-    "note": "run / commit / wait_commit。GDN、indexer、PLE、KV は、それぞれ違う方法でコミットする。バッチスロットの先頭部分のコミットと、パイプライン化したウィンドウ。任意の確率による受理。非有限のロジットの検査。ヘッダコメントのビット単位の約束は、v0.1.42 から既定になった末尾スキップをカバーしない。"
+    "note": "run / commit / wait_commit。GDN、indexer、PLE、KV は、それぞれ違う方法でコミットする。バッチスロットの先頭部分のコミットと、パイプライン化したウィンドウ。任意の確率による受理。非有限のロジットの検査。ヘッダコメントのビット単位の約束は、ルーティングの末尾スキップ（v0.1.42 から v0.2.16 までは既定でオン、v0.2.17 からは既定でオフ。オンのときは答えがわずかに変わる）をカバーしない。"
   },
   {
     "id": "S09",
@@ -69,7 +69,7 @@
     "id": "S12",
     "title": "チャンク化したプリフィルのインターフェース",
     "kind": "コード",
-    "note": "エキスパートごとのグループ化、DMA リング、借用したキャッシュ領域、マルチ GPU のチャンクパイプライン。短いチャンクの CPU 分担（NVIDIA の GPU 1 枚、バッチスロットなしのときは既定でオン。メモリが足りないときや、エキスパートがすべて VRAM にあるときはオフ。計算した行は GPU とビット単位では一致しない）。"
+    "note": "エキスパートごとのグループ化、DMA リング、借用したキャッシュ領域、マルチ GPU のチャンクパイプライン。短いチャンクの CPU 分担（CUDA の GPU 1 枚、または 2 枚の層分割で、バッチスロットなしのときは既定でオン。対象は 3072 トークン未満のチャンク。HIP では、単独の gfx12 または gfx1100〜1102 のディスクリートカード 1 枚だけが既定でオン。メモリが足りないときはスキップし、カード 1 枚でエキスパートがすべて VRAM にあるときはオフ。計算した行は GPU とビット単位では一致しない）。"
   },
   {
     "id": "S13",
@@ -87,7 +87,7 @@
     "id": "S15",
     "title": "HTTP とエンジンの境界",
     "kind": "コード",
-    "note": "FIFO の単一シーケンス、Engine.generate、常駐サブプロセス、コンテキストの拒否、MockEngine。ヘッダコメントには、任意の画像生成エンドポイントも挙げられている。"
+    "note": "FIFO の単一シーケンス、Engine.generate、常駐サブプロセス、コンテキストの拒否、MockEngine。ヘッダコメントには、任意の画像生成エンドポイントも挙げられている。ファイルはその後分割された。Engine インターフェースと例外クラスは server_parts/engines.py に、ContextOverflow は server_parts/base.py に、StrataEngine は server.py の 825 行目から始まる。"
   },
   {
     "id": "S16",
@@ -105,7 +105,7 @@
     "id": "S18",
     "title": "QSA のインデックス、ページング、選択",
     "kind": "コード",
-    "note": "GQA、ページテーブル、indexer、幅の上限 2051、動的な step buffer。古い MiB のコメントには単位の誤りがある。"
+    "note": "GQA、ページテーブル、indexer、幅の上限 2051、動的な step buffer。古い MiB のコメントには単位の誤りがある（まだ残っている）。既定の形状は、いまは kCompiledGeometry から取られ、固定値ではない。"
   },
   {
     "id": "S19",
