@@ -1,5 +1,6 @@
 <div class="hook"><span class="eyebrow">换个引擎看</span>
 <p>第 1 页（<a href="#deepseek/overview">总览</a>）把账记到了文件集和速度那一层。这一页只管一件事：专家放在哪。288.8 GB 是 UD-Q8_K_XL 集的专家总量；一台普通电脑跑的是 2 比特集，专家约 132 GB。12 GB 显存的电脑两者都装不下，引擎照样跑：显存放得下的先放，放不下的在 CPU 上就地算、从内存槽位或模型文件里读。读完这一页，你能回答三个问题：专家按什么规则分层；引擎怎么决定"一台机器放得下多少"；以及 Faster 档为什么敢少用一个专家。</p></div>
+<div class="callout"><strong>版本说明：</strong>本页讲的是 Strata v0.2.9 的 DeepSeek 引擎。Strata 从 v0.2.14 起已经移除这个引擎，详见<a href="#deepseek/overview">专栏第 1 页</a>。</div>
 <p class="tldr"><strong>一句话：</strong>专家没有"标准放置"，只有"这台机器的放置"——启动时显存按每卡空闲算预算、从热到冷填充，内存里的槽位缓存（<code>--ssd-cache</code>）自动定容、绕开操作系统页缓存，放不下的从 SSD 就地读；profile 和 lookahead 让"提前读"抢在"要用"之前；Faster 档把每字 6 个专家减到 5 个，靠的是取前 5 名重归一，不是跳过计算。本页所有数字都带着机器与文件集条件。</p>
 
 <h2 id="sec-1">2.1 专家账本：288.8 GB、两个放置记录、一字的账单</h2>
