@@ -141,7 +141,7 @@
 <p class="bridge"><strong>学过计算机的同学：</strong>在 C/C++ 里，无符号整数溢出是“定义良好”的：按 2<sup>64</sup> 取模，不报错，不崩溃。正因为它安静，才危险。有符号整数溢出则是未定义行为，编译器甚至可能把你的检查优化掉。</p>
 <p>算字节数时的乘法也会溢出。一个张量的元素个数是各维长度相乘，四个维度相乘很容易超过 64 位。Strata 每乘一个维度 d 之前，先检查“当前积 ≤ 上限 ÷ d”，不满足就返回 0，表示“这个形状算不出合法大小”。<span class="ev ev-code">代码事实</span>（<code>gguf_reader.hpp</code> 第 541–552 行）</p>
 <p>这只是安检的一部分。同一个读取器还会拒绝这些文件：两个张量重名（否则查找时谁排前面谁赢，悄悄用错张量）；维度数是 0 或超过 4；元数据数组长度超过 2<sup>24</sup>；文件里有张量，数据区起点却落在文件末尾之后。只放元数据、没有张量的分片（比如分片模型的第一片）不受这条限制。<span class="ev ev-code">代码事实</span>（<code>gguf_reader.hpp</code> 第 383、495–503、514–522 行）映射专家文件之前，引擎还会核对文件大小是否<strong>正好</strong>等于专家布局要求的字节数，差一个字节都拒绝（<code>expert_source.cpp</code> 第 1509–1518、1541–1550 行）。</p>
-<p>字节范围对了，形状也要对。<code>layout.hpp</code> 在加载时逐层核对每个张量的形状：名字对应的张量是不是内核以为的那个形状。头文件里写着它的目标：在<strong>加载时</strong>报出张量名、实际形状和要求的形状，而不是在第 4000 个 token 时变成矩阵乘法里的一个错数。<span class="ev ev-code">代码事实</span>（<a href="https://github.com/Niko1221/Strata/blob/c62d5e3a15b40ea51c96aae9e8d36928965f53ab/include/strata/core/layout.hpp#L13-L14" target="_blank" rel="noopener noreferrer">layout.hpp</a>）</p>
+<p>字节范围对了，形状也要对。<code>layout.hpp</code> 在加载时逐层核对每个张量的形状：名字对应的张量是不是内核以为的那个形状。头文件里写着它的目标：在<strong>加载时</strong>报出张量名、实际形状和要求的形状，而不是在第 4000 个 token 时变成矩阵乘法里的一个错数。<span class="ev ev-code">代码事实</span>（<a href="https://github.com/Niko1221/Strata/blob/e654c31512de7dce66cd767c210ffb28d8e26fb9/engine/include/strata/core/layout.hpp#L13-L14" target="_blank" rel="noopener noreferrer">layout.hpp</a>）</p>
 
 <h2 id="sec-5">6.5 字节对不对：校验和与哈希</h2>
 <p>区间检查回答的是“字节在不在文件里”。还有一个问题它答不了：这些字节是不是原本的那些？下载时坏了一个字节，文件大小不变，区间检查照样通过。要回答这个问题，需要给数据算一个“指纹”。</p>
